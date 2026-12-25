@@ -32,8 +32,10 @@ An **Nx monorepo** (`nx@22.3.3`) with three projects:
 project any more.
 
 Inside `apps/api/src/`:
-- `main.ts` — entry point: `loadConfig()`, Express app with `POST /sms` and
-  `GET /healthz`, SIGTERM shutdown.
+- `main.ts` — entry point: `loadConfig()`, listen, SIGTERM shutdown.
+- `app.ts` — `createApp(config)`: Express app with `POST /sms` and `GET /healthz`.
+  `app.integration.spec.ts` boots it on a random port and posts signed webhooks,
+  faking only the outbound Twilio, Open-Meteo and Anthropic calls.
 - `handler.ts` — `createSmsHandler(config)`: verify → allowlist → parse → weather →
   claude → send. Providers are built once at startup, not per request.
 - `messaging/types.ts` + `messaging/twilio.ts` — `MessagingProvider` interface and its
