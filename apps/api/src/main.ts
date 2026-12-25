@@ -11,15 +11,24 @@ app.get("/healthz", (_req, res) => {
   res.status(200).send("ok");
 });
 
-// Twilio posts webhooks as application/x-www-form-urlencoded
+// Twilio posts webhooks as application/x-www-form-urlencoded, Sendblue as JSON
 app.post(
   "/sms",
   express.urlencoded({ extended: false }),
+  express.json(),
   createSmsHandler(config),
 );
 
 const server = app.listen(config.port, () => {
-  log.info("listening", { port: config.port, webhookUrl: config.webhookUrl });
+  const { messaging } = config;
+  log.info("listening", {
+    port: config.port,
+    messagingProvider: messaging.provider,
+    // For Twilio this must match the console exactly, so make it easy to check
+    ...(messaging.provider === "twilio" && {
+      webhookUrl: messaging.webhookUrl,
+    }),
+  });
 });
 
 // `docker stop` sends SIGTERM; let in-flight webhooks finish their reply

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Bivy — a text-in/text-out backcountry weather assistant. Users SMS a Twilio number
+Bivy — a text-in/text-out backcountry weather assistant. Users text a number (Twilio SMS or Sendblue iMessage)
 with `lat,lon | question`; a stateless webhook server fetches live weather, hands it
-to Claude, and texts back a short answer via the Twilio REST API. Designed to work
+to Claude, and texts back a short answer via the provider's REST API. Designed to work
 over Apple's satellite messaging when off-grid.
 
 The full phased plan lives in `satellite-weather-assistant-plan.md` — read it before
@@ -15,9 +15,9 @@ stateless, allowlist-gated), the phase sequence, environment variables, message
 format, and the ordered Phase 1 checklist. Treat it as the source of truth for scope
 and sequencing; don't jump ahead to a later phase without checking it first.
 
-**Phase 1.5 gates Phase 3.** Do not build the SendBlue/iMessage integration until
-the satellite-SMS field test (Phase 1.5 in the plan) has actually been run — it may
-make Phase 3 unnecessary entirely.
+**Phase 3 (Sendblue/iMessage) is built.** On 2026-12-24 Bradley decided satellite
+messaging needs iMessage, which lifted the Phase 1.5 gate. The satellite field test
+still needs to be run, now over Sendblue.
 
 ## Architecture
 
@@ -36,10 +36,10 @@ Inside `apps/api/src/`:
   `GET /healthz`, SIGTERM shutdown.
 - `handler.ts` — `createSmsHandler(config)`: verify → allowlist → parse → weather →
   claude → send. Providers are built once at startup, not per request.
-- `messaging/types.ts` + `messaging/twilio.ts` — `MessagingProvider` interface and its
-  Twilio implementation. Replies go out via the Twilio **REST API** (`send()`), not
-  inline TwiML — this is what would let a conditional future SendBlue swap (Phase 3)
-  be a new sibling file instead of a rewrite of the handler.
+- `messaging/` — `MessagingProvider` interface (`types.ts`) with a Twilio (SMS) and a
+  Sendblue (iMessage) implementation. `MESSAGING_PROVIDER` (`twilio` by default, or
+  `sendblue`) picks one at startup in `index.ts`, and only that provider's env vars are
+  required. Replies go out via the provider's **REST API** (`send()`), not inline TwiML.
 - `weather.ts` — Open-Meteo provider; `parseOpenMeteoResponse` is pure and
   fixture-tested, `createOpenMeteoProvider` is the impure fetch wrapper.
 - `claude.ts` — prompt construction + the Anthropic API call (`claude-haiku-4-5`).
@@ -142,6 +142,15 @@ request, because Funnel and ngrok rewrite what the server sees. `WEBHOOK_URL` mu
 match the Twilio console's webhook exactly (scheme, host, `/sms` path); a 403 almost
 always means they differ.
 
+## Sendblue webhook verification
+
+Sendblue sends the webhook's secret in the `sb-signing-secret` header, and `verify()`
+compares it with `SENDBLUE_WEBHOOK_SECRET`. This is the account's default `legacy`
+signing mode; the `raw_body_sha256` mode isn't supported. Point the account's
+`receive` webhook at the public URL + `/sms`. `docs.sendblue.com` is the API reference;
+the `sendblue` npm package's types describe the same API. Redelivered messages are
+dropped by `message_handle`, in memory.
+
 ## Skills
 
 - `twilio-dev-loop` — local Twilio webhook testing loop (`nx serve api` + ngrok +
@@ -155,4 +164,5 @@ always means they differ.
 ## Status
 
 Phase 1 (POC) is built and was moved from Firebase Functions to the homelab on
-2026-10-29. Next milestone per the plan: the Phase 1.5 satellite field test.
+2026-10-29. Sendblue support was added on 2026-12-24; next: switch the
+homelab container to it, then run the satellite field test over iMessage.

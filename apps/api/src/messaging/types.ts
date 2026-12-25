@@ -1,13 +1,19 @@
 import type { Request } from "express";
 
+export interface InboundMessage {
+  from: string;
+  body: string;
+  /** Provider's message id, used to drop redelivered webhooks. */
+  id?: string;
+}
+
 /**
- * Abstraction over the inbound SMS provider. Phase 1 implements this for
- * Twilio (see ./twilio.ts); a conditional future Phase 3 SendBlue swap is a
- * new sibling file implementing the same interface — handler.ts never
- * needs to change.
+ * Abstraction over the messaging service. Implementations: ./twilio.ts (SMS)
+ * and ./sendblue.ts (iMessage). `MESSAGING_PROVIDER` picks one at startup.
  */
 export interface MessagingProvider {
-  parseInbound(req: Request): { from: string; body: string };
+  /** Null means a genuine webhook that isn't a message to answer. */
+  parseInbound(req: Request): InboundMessage | null;
   verify(req: Request): boolean;
   send(to: string, body: string): Promise<void>;
 }
