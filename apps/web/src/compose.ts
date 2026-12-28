@@ -19,6 +19,9 @@ export const BUILT_IN_TEMPLATES: Template[] = [
   { label: "Best window", text: "best window to move in the next 24h?" },
 ];
 
+/** The whole text for the Stevens Pass power outage report; needs no location. */
+export const OUTAGE_MESSAGE = "OUTAGE";
+
 export interface Coords {
   lat: number;
   lon: number;

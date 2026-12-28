@@ -6,10 +6,12 @@ import { askWeatherQuestion } from "./claude";
 import type { Config } from "./config";
 import { log } from "./log";
 import { createTwilioProvider } from "./messaging/twilio";
+import { createOutageReporter } from "./outage";
 import {
   FORECAST_UNAVAILABLE,
   HELP_REPLY,
   isHelpRequest,
+  isOutageRequest,
   USAGE_HINT,
 } from "./sms";
 import { getWeatherProvider } from "./weather";
@@ -34,6 +36,7 @@ export function createSmsHandler(config: Config) {
   });
   const allowlist = parseAllowlist(config.allowedNumbers);
   const weatherProvider = getWeatherProvider(config.weatherProviderName);
+  const getOutageReport = createOutageReporter(config.outageCommunities);
   const client = new Anthropic({ apiKey: config.anthropicApiKey });
 
   return async (req: Request, res: Response) => {
@@ -60,6 +63,23 @@ export function createSmsHandler(config: Config) {
       await provider
         .send(from, HELP_REPLY)
         .catch((err) => log.error("send failed", { from, err }));
+      sendTwimlAck(res);
+      return;
+    }
+
+    if (isOutageRequest(body)) {
+      try {
+        const reply = await getOutageReport();
+        await provider.send(from, reply);
+        log.info("replied", {
+          from,
+          kind: "outage",
+          durationMs: Date.now() - startedAt,
+          replyLength: reply.length,
+        });
+      } catch (err) {
+        log.error("outage report failed", { from, err });
+      }
       sendTwimlAck(res);
       return;
     }

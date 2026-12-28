@@ -26,6 +26,12 @@ vi.mock("./weather", () => ({
   getWeatherProvider: mockGetWeatherProvider,
 }));
 
+const mockGetOutageReport = vi.fn();
+const mockCreateOutageReporter = vi.fn(() => mockGetOutageReport);
+vi.mock("./outage", () => ({
+  createOutageReporter: mockCreateOutageReporter,
+}));
+
 vi.mock("./claude", () => ({
   askWeatherQuestion: mockAskWeatherQuestion,
 }));
@@ -41,6 +47,7 @@ const sms = createSmsHandler({
   twilioFromNumber: "+18005551234",
   allowedNumbers: "+14155551234",
   weatherProviderName: "open-meteo",
+  outageCommunities: ["Stevens Pass"],
 });
 
 function fakeReq(body: Record<string, string> = {}) {
@@ -137,6 +144,26 @@ describe("sms handler", () => {
     );
     expect(mockGetForecast).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("sends the outage report without a forecast or Claude", async () => {
+    mockParseInbound.mockReturnValue({ from: "+14155551234", body: "Outage" });
+    mockGetOutageReport.mockResolvedValue("POWER: none listed");
+    const res = fakeRes();
+
+    await sms(fakeReq(), res);
+
+    expect(mockSend).toHaveBeenCalledWith("+14155551234", "POWER: none listed");
+    expect(mockGetForecast).not.toHaveBeenCalled();
+    expect(mockAskWeatherQuestion).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("doesn't run the outage report for a sender who isn't allowlisted", async () => {
+    mockParseInbound.mockReturnValue({ from: "+19995551111", body: "outage" });
+    await sms(fakeReq(), fakeRes());
+    expect(mockGetOutageReport).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it("fetches weather, asks Claude, and sends the reply on the happy path", async () => {

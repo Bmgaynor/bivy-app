@@ -38,6 +38,14 @@ describe("App", () => {
     ).toBe("sms:+18005551234?&body=47.6%2C-121.8%20%7C%20wind%20next%2012h%3F");
   });
 
+  it("offers the outage text without a location", () => {
+    localStorage.setItem("bivy.number", "+18005551234");
+    render(<App />);
+    expect(
+      screen.getByRole("link", { name: "Text OUTAGE" }).getAttribute("href"),
+    ).toBe("sms:+18005551234?&body=OUTAGE");
+  });
+
   it("turns smart punctuation into ASCII and keeps send disabled without coords", () => {
     localStorage.setItem("bivy.number", "+18005551234");
     render(<App />);
