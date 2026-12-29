@@ -14,6 +14,15 @@ export interface Config {
   twilioFromNumber: string;
   allowedNumbers: string;
   weatherProviderName: string;
+  /** PUD community names the OUTAGE report treats as "here". */
+  outageCommunities: string[];
+}
+
+export function loadOutageCommunities(env: NodeJS.ProcessEnv): string[] {
+  return (env.OUTAGE_COMMUNITIES || "Stevens Pass,Merritt")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
 }
 
 // Everything comes from env vars: the homelab's Pulumi stack sets them on the
@@ -35,5 +44,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     twilioFromNumber: required("TWILIO_FROM_NUMBER"),
     allowedNumbers: required("ALLOWED_NUMBERS"),
     weatherProviderName: env.WEATHER_PROVIDER ?? "open-meteo",
+    outageCommunities: loadOutageCommunities(env),
   };
 }

@@ -24,6 +24,15 @@ describe("loadConfig", () => {
     expect(config.weatherProviderName).toBe("x");
   });
 
+  it("reads the outage communities, defaulting to the Stevens Pass area", () => {
+    expect(loadConfig(env).outageCommunities).toEqual([
+      "Stevens Pass",
+      "Merritt",
+    ]);
+    const config = loadConfig({ ...env, OUTAGE_COMMUNITIES: " Plain, " });
+    expect(config.outageCommunities).toEqual(["Plain"]);
+  });
+
   it("throws naming the first missing required variable", () => {
     const { TWILIO_AUTH_TOKEN: _, ...missing } = env;
     expect(() => loadConfig(missing)).toThrow("TWILIO_AUTH_TOKEN");

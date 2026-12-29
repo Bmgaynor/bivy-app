@@ -45,6 +45,15 @@ Inside `apps/api/src/`:
 - `claude.ts` — prompt construction + the Anthropic API call (`claude-haiku-4-5`).
 - `auth.ts`, `sms.ts` — pure helpers (allowlist, SMS character budget/truncation,
   usage and HELP texts). Parsing comes from `@bivy-app/sms-format`.
+- `outage/` — the reply to an `OUTAGE` text (also `POWER`, `power out`): Chelan PUD
+  outages, Stevens Pass lifts and snow, US 2, NWAC snow and avalanche danger.
+  `sources.ts` has the URLs and pure parsers, `report.ts` the wording and the
+  459-character (three-text) limit, `index.ts` the parallel fetches. It doesn't use
+  Claude or coordinates. A source that fails or changes format must show as
+  "unavailable", never as good news. The resort and NWAC weather parts read web
+  pages, so they're the likeliest to break: run `nx run api:check-outage`.
+  `OUTAGE_COMMUNITIES` (default `Stevens Pass,Merritt`) says which PUD community
+  names count as local. Never put a home address in this public repo.
 - `config.ts` — reads env vars (see `apps/api/.env.example`); throws on a missing one.
 - `log.ts` — one JSON object per line on stdout/stderr, for Loki.
 
@@ -90,6 +99,7 @@ nx test api             # vitest
 nx lint api             # biome check apps/api
 nx build api            # esbuild: one self-contained ESM bundle, dist/apps/api/main.js
 nx run api:check-prompts  # prompt-quality tool against live Anthropic API (see prompt-check skill)
+nx run api:check-outage  # prints the live OUTAGE report; no keys, sends nothing
 npx nx affected -t lint,test,build   # only re-verify what changed (see nx-affected-check skill)
 npx tsc -p apps/api/tsconfig.app.json --noEmit   # type-check (esbuild doesn't)
 ```

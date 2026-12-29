@@ -3,6 +3,7 @@ import {
   FORECAST_UNAVAILABLE,
   HELP_REPLY,
   isHelpRequest,
+  isOutageRequest,
   isPlainAscii,
   SMS_CHAR_BUDGET,
   truncateToBudget,
@@ -83,4 +84,19 @@ describe("HELP_REPLY", () => {
     expect(isPlainAscii(HELP_REPLY)).toBe(true);
     expect(HELP_REPLY.length).toBeLessThanOrEqual(160);
   });
+});
+
+describe("isOutageRequest", () => {
+  it.each([
+    "OUTAGE",
+    " power ",
+    "Power out",
+    "power\u2019s out!",
+    "the power is out",
+  ])("accepts %j", (body) => expect(isOutageRequest(body)).toBe(true));
+
+  it.each(["47.7,-121.0 | power out?", "powder", "outage map", ""])(
+    "rejects %j",
+    (body) => expect(isOutageRequest(body)).toBe(false),
+  );
 });

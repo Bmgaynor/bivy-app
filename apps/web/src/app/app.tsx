@@ -5,6 +5,7 @@ import {
   buildSmsHref,
   loadState,
   normalizePhone,
+  OUTAGE_MESSAGE,
   parseCoordInput,
   SEGMENT_CHARS,
   saveLastCoords,
@@ -165,6 +166,20 @@ export function App() {
         </form>
       ) : (
         <>
+          <section className="card" aria-labelledby="outage">
+            <h2 id="outage">Power out at Stevens Pass?</h2>
+            <p className="hint">
+              Get the PUD's outage and restore time, lift status, US 2 and NWAC
+              in one reply. No location needed.
+            </p>
+            <a
+              className="button"
+              href={number ? buildSmsHref(number, OUTAGE_MESSAGE) : undefined}
+            >
+              Text {OUTAGE_MESSAGE}
+            </a>
+          </section>
+
           <section className="card" aria-labelledby="where">
             <h2 id="where">Where</h2>
             <button

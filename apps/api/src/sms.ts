@@ -35,5 +35,12 @@ export function isHelpRequest(body: string): boolean {
   return /^(help|info)$/i.test(body.trim());
 }
 
+/** OUTAGE, POWER, "power out", "power's out!": the Stevens Pass outage report. */
+export function isOutageRequest(body: string): boolean {
+  return /^(outage|power|power outage|(the )?power(['\u2019]?s| is)? out)[.!?]*$/i.test(
+    body.trim(),
+  );
+}
+
 export const FORECAST_UNAVAILABLE =
   "Couldn't reach the forecast right now. Try again shortly.";

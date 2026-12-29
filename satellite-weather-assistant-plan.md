@@ -163,6 +163,15 @@ generate a message, and have it ready to send.
 
 ---
 
+## Power outage report (added 2026-12-28)
+
+Text `OUTAGE`, with no coordinates, for one reply covering Stevens Pass: Chelan
+PUD outage and restore estimate, lift status and new snow, US 2, and NWAC's snow
+forecast and avalanche danger. This brings a small part of Phase 5's NWAC work
+forward. The composer has a button for it.
+
+---
+
 ## Phase 3 — SendBlue Integration *(conditional on Phase 1.5)*
 
 **Goal:** True iMessage delivery, if and only if satellite SMS proved insufficient.

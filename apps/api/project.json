@@ -44,14 +44,20 @@
     "check-prompts": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsx apps/api/scripts/check-prompts.ts"
+        "command": "tsx --tsconfig apps/api/tsconfig.app.json apps/api/scripts/check-prompts.ts"
+      }
+    },
+    "check-outage": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx --tsconfig apps/api/tsconfig.app.json apps/api/scripts/check-outage.ts"
       }
     },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "tsx watch --env-file=apps/api/.env.local apps/api/src/main.ts"
+        "command": "tsx watch --tsconfig apps/api/tsconfig.app.json --env-file=apps/api/.env.local apps/api/src/main.ts"
       }
     }
   }
