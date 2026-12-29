@@ -147,8 +147,11 @@ the question.
 **Built (2026-11-08): the composer, without trips.** `apps/web` at
 `/bivy-app/app/`: GPS or typed coordinates, question templates (built-in plus
 saved ones), an ASCII-normalized preview with a 160-character count, and
-"Open in Messages" / Copy. Offline after first load. Trip records, the trip form
-and IndexedDB storage below are still to do.
+"Open in Messages" / Copy. Offline after first load.
+
+**Built (2026-12-28): trips.** Trip form, IndexedDB storage, picking the active trip,
+its activity and elevation added after the pipe (`ski 5-8k: ...`), and "copy as text".
+Still to do: the airplane-mode check on a real iPhone (definition of done below).
 
 ### iOS PWA caveats to plan for
 - No push notifications worth relying on

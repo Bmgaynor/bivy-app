@@ -70,6 +70,7 @@ describe("storage", () => {
       number: "+18005551234",
       templates: [{ label: "Ski", text: "wind loading on N?" }],
       lastCoords: "",
+      activeTripId: "",
     });
   });
 

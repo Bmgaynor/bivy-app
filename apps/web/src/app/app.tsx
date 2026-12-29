@@ -1,5 +1,5 @@
 import { formatMessage, parseMessage } from "@bivy-app/sms-format";
-import { type FormEvent, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUILT_IN_TEMPLATES,
   buildSmsHref,
@@ -7,11 +7,16 @@ import {
   normalizePhone,
   parseCoordInput,
   SEGMENT_CHARS,
+  saveActiveTripId,
   saveLastCoords,
   saveNumber,
   saveTemplates,
   type Template,
 } from "../compose";
+import { deleteTrip, loadTrips, putTrip } from "../trip-store";
+import { addTripContext, coordsText, sortTrips, type Trip } from "../trips";
+import { TripCard } from "./trip-card";
+import { TripForm } from "./trip-form";
 
 function safeLocalStorage(): Storage | undefined {
   try {
@@ -46,7 +51,7 @@ export function App() {
   const [numberDraft, setNumberDraft] = useState(saved.number ?? "");
   const [numberError, setNumberError] = useState("");
 
-  const [coordsText, setCoordsText] = useState(saved.lastCoords);
+  const [coordsInput, setCoordsInput] = useState(saved.lastCoords);
   const [location, setLocation] = useState<LocationStatus>({ kind: "idle" });
   const [question, setQuestion] = useState("");
   const [customTemplates, setCustomTemplates] = useState<Template[]>(
@@ -55,17 +60,63 @@ export function App() {
   const [copyStatus, setCopyStatus] = useState("");
   const previewRef = useRef<HTMLTextAreaElement>(null);
 
-  const coords = parseCoordInput(coordsText);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [tripsAvailable, setTripsAvailable] = useState(true);
+  const [activeTripId, setActiveTripId] = useState(saved.activeTripId);
+  const [editingTrip, setEditingTrip] = useState<Trip | "new" | null>(null);
+  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
+
+  // The composer never waits for this: without trips it works as before
+  useEffect(() => {
+    loadTrips().then(
+      (loaded) => setTrips(sortTrips(loaded)),
+      () => setTripsAvailable(false),
+    );
+  }, []);
+
+  const coords = parseCoordInput(coordsInput);
   const message =
     coords && question.trim()
-      ? formatMessage(coords.lat, coords.lon, question)
+      ? formatMessage(
+          coords.lat,
+          coords.lon,
+          addTripContext(activeTrip, question),
+        )
       : "";
   const ready = message !== "" && parseMessage(message) !== null;
   const overSegment = message.length > SEGMENT_CHARS;
 
   function updateCoords(text: string) {
-    setCoordsText(text);
+    setCoordsInput(text);
     saveLastCoords(storage, text);
+    setLocation({ kind: "idle" }); // the GPS note is about the old coordinates
+  }
+
+  function pickTrip(trip: Trip | null) {
+    setActiveTripId(trip?.id ?? "");
+    saveActiveTripId(storage, trip?.id ?? "");
+    if (trip) updateCoords(coordsText(trip.start));
+  }
+
+  async function saveTrip(trip: Trip) {
+    await putTrip(trip);
+    const previous = trips.find((t) => t.id === trip.id);
+    setTrips(sortTrips([...trips.filter((t) => t.id !== trip.id), trip]));
+    setEditingTrip(null);
+    if (!previous) {
+      pickTrip(trip);
+    } else if (coordsInput === coordsText(previous.start)) {
+      updateCoords(coordsText(trip.start));
+    } else if (previous.end && coordsInput === coordsText(previous.end)) {
+      updateCoords(coordsText(trip.end ?? trip.start));
+    }
+  }
+
+  async function removeTrip(trip: Trip) {
+    await deleteTrip(trip.id);
+    setTrips(trips.filter((t) => t.id !== trip.id));
+    if (trip.id === activeTripId) pickTrip(null);
+    setEditingTrip(null);
   }
 
   function locateMe() {
@@ -163,8 +214,24 @@ export function App() {
             )}
           </div>
         </form>
+      ) : editingTrip ? (
+        <TripForm
+          trip={editingTrip === "new" ? null : editingTrip}
+          onSave={saveTrip}
+          onDelete={removeTrip}
+          onCancel={() => setEditingTrip(null)}
+        />
       ) : (
         <>
+          <TripCard
+            trips={trips}
+            active={activeTrip}
+            available={tripsAvailable}
+            onPick={pickTrip}
+            onNew={() => setEditingTrip("new")}
+            onEdit={setEditingTrip}
+          />
+
           <section className="card" aria-labelledby="where">
             <h2 id="where">Where</h2>
             <button
@@ -185,16 +252,34 @@ export function App() {
             {location.kind === "error" && (
               <p className="error">{location.message}</p>
             )}
+            {activeTrip?.end && (
+              <div className="chips">
+                {[
+                  { label: "Trip start", at: coordsText(activeTrip.start) },
+                  { label: "Trip end", at: coordsText(activeTrip.end) },
+                ].map(({ label, at }) => (
+                  <button
+                    type="button"
+                    key={label}
+                    className="chip"
+                    aria-pressed={coordsInput === at}
+                    onClick={() => updateCoords(at)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <label htmlFor="coords">Latitude, longitude</label>
             <input
               id="coords"
               inputMode="text"
               autoComplete="off"
               placeholder="47.6, -121.8"
-              value={coordsText}
+              value={coordsInput}
               onChange={(e) => updateCoords(e.target.value)}
             />
-            {coordsText && !coords && (
+            {coordsInput && !coords && (
               <p className="error">
                 Use decimal degrees, latitude first: 47.6, -121.8
               </p>
@@ -240,7 +325,11 @@ export function App() {
             <textarea
               id="question"
               rows={3}
-              placeholder="ski 8k: wind loading on N aspects?"
+              placeholder={
+                activeTrip
+                  ? "wind loading on N aspects?"
+                  : "ski 8k: wind loading on N aspects?"
+              }
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
             />

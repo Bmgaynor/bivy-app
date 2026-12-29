@@ -39,6 +39,7 @@
     "esbuild": "^0.19.2",
     "eslint": "^9.8.0",
     "eslint-config-prettier": "^10.0.0",
+    "fake-indexeddb": "^6.2.9",
     "jest": "^30.0.2",
     "jest-environment-node": "^30.0.2",
     "jest-util": "^30.0.2",
@@ -59,6 +60,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
     "express": "^5.3.0",
+    "idb": "^8.0.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "twilio": "^6.0.2"

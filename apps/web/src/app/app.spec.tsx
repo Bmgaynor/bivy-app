@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./app";
+
+// Trips have their own spec. Here they never finish loading, which the composer
+// mustn't mind.
+vi.mock("../trip-store", () => ({ loadTrips: () => new Promise(() => {}) }));
 
 describe("App", () => {
   beforeEach(() => {
