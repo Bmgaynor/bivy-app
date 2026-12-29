@@ -163,9 +163,14 @@ generate a message, and have it ready to send.
 
 ---
 
-## Phase 3 — SendBlue Integration *(conditional on Phase 1.5)*
+## Phase 3 — SendBlue Integration
 
-**Goal:** True iMessage delivery, if and only if satellite SMS proved insufficient.
+**Goal:** True iMessage delivery.
+
+**Built (2026-12-24)** as `apps/api/src/messaging/sendblue.ts`, selected with
+`MESSAGING_PROVIDER=sendblue`. Bradley lifted the Phase 1.5 condition: satellite
+messaging needs iMessage. Still to do: switch the homelab container over, then run
+the Phase 1.5 field test against the SendBlue number.
 
 ### Work
 - Swap the inbound webhook adapter: SendBlue posts JSON, not form-encoded
@@ -241,7 +246,7 @@ Only relevant if it moves past personal use:
 | Backend | Express container on the homelab (Pulumi-managed Docker), exposed via Tailscale Funnel |
 | LLM | Anthropic API (existing account) |
 | Weather | Open-Meteo (primary), NOAA NWS (fallback), NWAC (Phase 5) |
-| Messaging | Twilio → SendBlue (only if Phase 1.5 requires) |
+| Messaging | Twilio or SendBlue, by `MESSAGING_PROVIDER` |
 | Database | None → TBD for Phase 4 (Firestore was the original pick, chosen for Firebase Functions) |
 | Client storage | IndexedDB + localStorage |
 | CI/CD | GitHub Actions → GHCR image → Renovate PR in the homelab repo (backend), GitHub Pages Action (frontend) |

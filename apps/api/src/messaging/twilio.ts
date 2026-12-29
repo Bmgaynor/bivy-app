@@ -12,9 +12,8 @@ export interface TwilioProviderConfig {
 
 /**
  * Twilio adapter. Sends replies via the REST API (not inline TwiML) so
- * `MessagingProvider.send()` is a real out-of-band operation — this is what
- * lets a conditional future SendBlue swap (Phase 3) be a new sibling file
- * instead of a rewrite of main.ts's response path.
+ * `MessagingProvider.send()` is a real out-of-band operation, the same shape as
+ * ./sendblue.ts.
  */
 export function createTwilioProvider(
   cfg: TwilioProviderConfig,

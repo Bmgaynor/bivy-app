@@ -1,17 +1,9 @@
+import type { MessagingConfig } from "./messaging";
+
 export interface Config {
   port: number;
-  /**
-   * The exact public URL configured as the Twilio number's webhook. Twilio
-   * signs requests against this URL, and whatever proxy sits in front of the
-   * server (Tailscale Funnel in production, ngrok locally) may rewrite the
-   * host or path, so it's configured rather than reconstructed from the
-   * request.
-   */
-  webhookUrl: string;
+  messaging: MessagingConfig;
   anthropicApiKey: string;
-  twilioAccountSid: string;
-  twilioAuthToken: string;
-  twilioFromNumber: string;
   allowedNumbers: string;
   weatherProviderName: string;
 }
@@ -26,13 +18,42 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     return value;
   };
 
+  // Only the selected provider's variables are required
+  const loadMessaging = (): MessagingConfig => {
+    const provider = env.MESSAGING_PROVIDER || "twilio";
+    switch (provider) {
+      case "twilio":
+        return {
+          provider,
+          // The exact public URL configured as the Twilio number's webhook.
+          // Twilio signs requests against this URL, and whatever proxy sits in
+          // front of the server (Tailscale Funnel in production, ngrok locally)
+          // may rewrite the host or path, so it's configured rather than
+          // reconstructed from the request.
+          webhookUrl: required("WEBHOOK_URL"),
+          accountSid: required("TWILIO_ACCOUNT_SID"),
+          authToken: required("TWILIO_AUTH_TOKEN"),
+          fromNumber: required("TWILIO_FROM_NUMBER"),
+        };
+      case "sendblue":
+        return {
+          provider,
+          apiKey: required("SENDBLUE_API_KEY"),
+          apiSecret: required("SENDBLUE_API_SECRET"),
+          fromNumber: required("SENDBLUE_FROM_NUMBER"),
+          webhookSecret: required("SENDBLUE_WEBHOOK_SECRET"),
+        };
+      default:
+        throw new Error(
+          `Unknown MESSAGING_PROVIDER "${provider}" (use twilio or sendblue)`,
+        );
+    }
+  };
+
   return {
     port: Number(env.PORT ?? 8787),
-    webhookUrl: required("WEBHOOK_URL"),
+    messaging: loadMessaging(),
     anthropicApiKey: required("ANTHROPIC_API_KEY"),
-    twilioAccountSid: required("TWILIO_ACCOUNT_SID"),
-    twilioAuthToken: required("TWILIO_AUTH_TOKEN"),
-    twilioFromNumber: required("TWILIO_FROM_NUMBER"),
     allowedNumbers: required("ALLOWED_NUMBERS"),
     weatherProviderName: env.WEATHER_PROVIDER ?? "open-meteo",
   };

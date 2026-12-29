@@ -15,7 +15,13 @@ describe("loadConfig", () => {
     const config = loadConfig(env);
     expect(config.port).toBe(8787);
     expect(config.weatherProviderName).toBe("open-meteo");
-    expect(config.webhookUrl).toBe(env.WEBHOOK_URL);
+    expect(config.messaging).toEqual({
+      provider: "twilio",
+      webhookUrl: env.WEBHOOK_URL,
+      accountSid: "AC123",
+      authToken: "token",
+      fromNumber: "+18005551234",
+    });
   });
 
   it("reads PORT and WEATHER_PROVIDER when set", () => {
@@ -27,5 +33,36 @@ describe("loadConfig", () => {
   it("throws naming the first missing required variable", () => {
     const { TWILIO_AUTH_TOKEN: _, ...missing } = env;
     expect(() => loadConfig(missing)).toThrow("TWILIO_AUTH_TOKEN");
+  });
+
+  const sendblueEnv = {
+    MESSAGING_PROVIDER: "sendblue",
+    ANTHROPIC_API_KEY: "key",
+    ALLOWED_NUMBERS: "+14155551234",
+    SENDBLUE_API_KEY: "sb-key",
+    SENDBLUE_API_SECRET: "sb-secret",
+    SENDBLUE_FROM_NUMBER: "+18005551234",
+    SENDBLUE_WEBHOOK_SECRET: "hook-secret",
+  };
+
+  it("loads Sendblue without needing any Twilio variables", () => {
+    expect(loadConfig(sendblueEnv).messaging).toEqual({
+      provider: "sendblue",
+      apiKey: "sb-key",
+      apiSecret: "sb-secret",
+      fromNumber: "+18005551234",
+      webhookSecret: "hook-secret",
+    });
+  });
+
+  it("refuses to start Sendblue without a webhook secret", () => {
+    const { SENDBLUE_WEBHOOK_SECRET: _, ...missing } = sendblueEnv;
+    expect(() => loadConfig(missing)).toThrow("SENDBLUE_WEBHOOK_SECRET");
+  });
+
+  it("rejects an unknown messaging provider", () => {
+    expect(() => loadConfig({ ...env, MESSAGING_PROVIDER: "pager" })).toThrow(
+      'Unknown MESSAGING_PROVIDER "pager"',
+    );
   });
 });

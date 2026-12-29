@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockVerify = vi.fn();
 const mockParseInbound = vi.fn();
 const mockSend = vi.fn();
-const mockCreateTwilioProvider = vi.fn(() => ({
+const mockCreateMessagingProvider = vi.fn(() => ({
   verify: mockVerify,
   parseInbound: mockParseInbound,
   send: mockSend,
@@ -18,8 +18,8 @@ vi.mock("./log", () => ({
   log: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
-vi.mock("./messaging/twilio", () => ({
-  createTwilioProvider: mockCreateTwilioProvider,
+vi.mock("./messaging", () => ({
+  createMessagingProvider: mockCreateMessagingProvider,
 }));
 
 vi.mock("./weather", () => ({
@@ -32,13 +32,18 @@ vi.mock("./claude", () => ({
 
 const { createSmsHandler } = await import("./handler");
 
+const messaging = {
+  provider: "twilio" as const,
+  accountSid: "test-account-sid",
+  authToken: "test-auth-token",
+  fromNumber: "+18005551234",
+  webhookUrl: "https://homelab.example.ts.net/sms",
+};
+
 const sms = createSmsHandler({
   port: 8787,
-  webhookUrl: "https://homelab.example.ts.net/sms",
+  messaging,
   anthropicApiKey: "test-anthropic-key",
-  twilioAccountSid: "test-account-sid",
-  twilioAuthToken: "test-auth-token",
-  twilioFromNumber: "+18005551234",
   allowedNumbers: "+14155551234",
   weatherProviderName: "open-meteo",
 });
@@ -65,12 +70,7 @@ function fakeRes() {
 
 describe("createSmsHandler", () => {
   it("builds the providers once from config", () => {
-    expect(mockCreateTwilioProvider).toHaveBeenCalledWith({
-      accountSid: "test-account-sid",
-      authToken: "test-auth-token",
-      fromNumber: "+18005551234",
-      webhookUrl: "https://homelab.example.ts.net/sms",
-    });
+    expect(mockCreateMessagingProvider).toHaveBeenCalledWith(messaging);
     expect(mockGetWeatherProvider).toHaveBeenCalledWith("open-meteo");
   });
 });
@@ -122,6 +122,41 @@ describe("sms handler", () => {
       "+14155551234",
       expect.stringContaining("Text:"),
     );
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("acks without replying when the webhook isn't a message", async () => {
+    mockParseInbound.mockReturnValue(null);
+    const res = fakeRes();
+
+    await sms(fakeReq(), res);
+
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it("answers a redelivered message only once", async () => {
+    const inbound = { from: "+14155551234", body: "47.5,-121.8 | wind?" };
+    mockParseInbound.mockReturnValue({ ...inbound, id: "msg-1" });
+    const retryRes = fakeRes();
+
+    await sms(fakeReq(), fakeRes());
+    await sms(fakeReq(), retryRes);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(retryRes.status).toHaveBeenCalledWith(200);
+
+    mockParseInbound.mockReturnValue({ ...inbound, id: "msg-2" });
+    await sms(fakeReq(), fakeRes());
+    expect(mockSend).toHaveBeenCalledTimes(2);
+  });
+
+  it("never replies to STOP", async () => {
+    mockParseInbound.mockReturnValue({ from: "+14155551234", body: "Stop " });
+    const res = fakeRes();
+
+    await sms(fakeReq(), res);
+
+    expect(mockSend).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
