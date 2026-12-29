@@ -32,8 +32,10 @@ An **Nx monorepo** (`nx@22.3.3`) with three projects:
 project any more.
 
 Inside `apps/api/src/`:
-- `main.ts` — entry point: `loadConfig()`, Express app with `POST /sms` and
-  `GET /healthz`, SIGTERM shutdown.
+- `main.ts` — entry point: `loadConfig()`, listen, SIGTERM shutdown.
+- `app.ts` — `createApp(config)`: Express app with `POST /sms` and `GET /healthz`.
+  `app.integration.spec.ts` boots it on a random port and posts signed Twilio and
+  Sendblue webhooks, faking only the outbound calls.
 - `handler.ts` — `createSmsHandler(config)`: verify → allowlist → parse → weather →
   claude → send. Providers are built once at startup, not per request.
 - `messaging/` — `MessagingProvider` interface (`types.ts`) with a Twilio (SMS) and a
@@ -144,9 +146,11 @@ always means they differ.
 
 ## Sendblue webhook verification
 
-Sendblue sends the webhook's secret in the `sb-signing-secret` header, and `verify()`
-compares it with `SENDBLUE_WEBHOOK_SECRET`. This is the account's default `legacy`
-signing mode; the `raw_body_sha256` mode isn't supported. Point the account's
+`verify()` accepts either of Sendblue's signing modes, both keyed with
+`SENDBLUE_WEBHOOK_SECRET`: `legacy` sends the secret itself in `sb-signing-secret`, and
+`raw_body_sha256` sends `X-Sendblue-Signature: t=<unix seconds>,v1=<HMAC-SHA256 of
+"t.body">`, rejected when over 5 minutes old. The HMAC needs the exact bytes, which
+`keepRawBody` saves while `express.json()` parses. Point the account's
 `receive` webhook at the public URL + `/sms`. `docs.sendblue.com` is the API reference;
 the `sendblue` npm package's types describe the same API. Redelivered messages are
 dropped by `message_handle`, in memory.

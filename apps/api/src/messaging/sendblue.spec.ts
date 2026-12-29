@@ -23,7 +23,11 @@ const inbound = {
 };
 
 function fakeRequest(body: unknown, secret?: string) {
-  return { body, header: () => secret } as unknown as Request;
+  return {
+    body,
+    header: (name: string) =>
+      name === "sb-signing-secret" ? secret : undefined,
+  } as unknown as Request;
 }
 
 describe("parseInbound", () => {

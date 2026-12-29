@@ -1,9 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { IncomingMessage } from "node:http";
 import type { Request } from "express";
 import type { MessagingProvider } from "./types";
 
 const SEND_URL = "https://api.sendblue.co/api/send-message";
 const SEND_TIMEOUT_MS = 10_000;
+const SIGNATURE_MAX_AGE_S = 5 * 60;
 
 export interface SendblueProviderConfig {
   apiKey: string;
@@ -25,7 +27,32 @@ interface SendblueInbound {
   group_id?: string;
 }
 
+// Hashing first gives timingSafeEqual the equal lengths it needs
 const sha256 = (s: string) => createHash("sha256").update(s).digest();
+const safeEqual = (a: string, b: string) =>
+  timingSafeEqual(sha256(a), sha256(b));
+
+const rawBodies = new WeakMap<IncomingMessage, Buffer>();
+
+/** `verify` hook for express.json(): signatures cover the exact bytes sent. */
+export function keepRawBody(req: IncomingMessage, _res: unknown, raw: Buffer) {
+  rawBodies.set(req, raw);
+}
+
+/** `X-Sendblue-Signature: t=<unix seconds>,v1=<hex HMAC of "t.body">` */
+function isSignatureValid(req: Request, header: string, secret: string) {
+  const timestamp = /(?:^|,)\s*t=(\d+)/.exec(header)?.[1];
+  const signature = /(?:^|,)\s*v1=([0-9a-f]+)/i.exec(header)?.[1];
+  const raw = rawBodies.get(req);
+  if (!timestamp || !signature || !raw) return false;
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (age > SIGNATURE_MAX_AGE_S) return false;
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.`)
+    .update(raw)
+    .digest("hex");
+  return safeEqual(signature.toLowerCase(), expected);
+}
 
 /** Sendblue adapter: JSON webhooks in, REST API out. */
 export function createSendblueProvider(
@@ -48,13 +75,16 @@ export function createSendblueProvider(
       };
     },
 
-    // Sendblue's default ("legacy") signing mode sends the shared secret itself
-    // in a header rather than signing the body. Hashing first gives
-    // timingSafeEqual the equal lengths it needs.
+    // Which header arrives depends on the account's signing mode: "legacy"
+    // sends the shared secret itself, "raw_body_sha256" signs the body with it.
+    // Either one proves the sender knows the secret.
     verify(req: Request) {
-      const provided = req.header("sb-signing-secret");
-      if (!provided) return false;
-      return timingSafeEqual(sha256(provided), sha256(cfg.webhookSecret));
+      const signature = req.header("x-sendblue-signature");
+      if (signature && isSignatureValid(req, signature, cfg.webhookSecret)) {
+        return true;
+      }
+      const secret = req.header("sb-signing-secret");
+      return !!secret && safeEqual(secret, cfg.webhookSecret);
     },
 
     async send(to: string, body: string) {
