@@ -4,7 +4,8 @@ import type { ForecastSummary } from "./weather";
 
 const MODEL = "claude-haiku-4-5";
 const MAX_TOKENS = 200;
-const REQUEST_TIMEOUT_MS = 8000;
+// Covers the SDK's automatic retries too. See the weather limits in weather.ts.
+const REQUEST_TIMEOUT_MS = 7000;
 
 export function buildSystemPrompt(): string {
   return [
@@ -23,10 +24,14 @@ export function buildUserMessage(
   weather: ForecastSummary,
   question: string,
 ): string {
-  const periodLines = weather.periods.map(
-    (p) =>
-      `${p.label}: ${p.tempF}F, wind ${p.windMph}mph from ${p.windDirDeg}deg, ${p.precipChancePct}% precip chance, ${p.shortForecast}`,
-  );
+  const periodLines = weather.periods.map((p) => {
+    const direction = p.windDirDeg === null ? "" : ` from ${p.windDirDeg}deg`;
+    const precip =
+      p.precipChancePct === null
+        ? "precip chance not given"
+        : `${p.precipChancePct}% precip chance`;
+    return `${p.label}: ${p.tempF}F, wind ${p.windMph}mph${direction}, ${precip}, ${p.shortForecast}`;
+  });
 
   return [
     `Location: ${weather.location.lat},${weather.location.lon}`,
@@ -56,7 +61,10 @@ export async function askWeatherQuestion(
         { role: "user", content: buildUserMessage(weather, question) },
       ],
     },
-    { timeout: REQUEST_TIMEOUT_MS },
+    {
+      timeout: REQUEST_TIMEOUT_MS,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    },
   );
 
   const textBlock = response.content.find(isTextBlock);

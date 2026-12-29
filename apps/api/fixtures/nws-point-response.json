@@ -1,0 +1,21 @@
+{
+  "id": "https://api.weather.gov/points/47.5,-121.8",
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-121.8, 47.5]
+  },
+  "properties": {
+    "@id": "https://api.weather.gov/points/47.5,-121.8",
+    "@type": "wx:Point",
+    "cwa": "SEW",
+    "forecastOffice": "https://api.weather.gov/offices/SEW",
+    "gridId": "SEW",
+    "gridX": 148,
+    "gridY": 62,
+    "forecast": "https://api.weather.gov/gridpoints/SEW/148,62/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/SEW/148,62/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/SEW/148,62",
+    "timeZone": "America/Los_Angeles"
+  }
+}

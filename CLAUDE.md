@@ -52,6 +52,10 @@ The handler always answers the webhook with an empty TwiML 200 (the reply goes o
 via REST). Non-allowlisted senders get no reply at all; handler failures send
 `FORECAST_UNAVAILABLE` from `sms.ts`.
 
+`weather.ts` tries Open-Meteo, then the US National Weather Service (US only) when it
+fails; `WEATHER_PROVIDER=nws` uses NWS alone. The weather and Claude time limits must
+add up to less than Twilio's 15-second webhook limit.
+
 **`apps/site/`** is not an Nx project: plain HTML/CSS pages (home, privacy, terms)
 published to GitHub Pages at `https://bradgaynor.com/bivy-app/index.html`. They exist
 for Twilio toll-free verification, so they must keep the opt-in description, privacy
