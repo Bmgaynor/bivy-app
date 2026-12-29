@@ -40,10 +40,8 @@ Inside `apps/api/src/`:
   Twilio implementation. Replies go out via the Twilio **REST API** (`send()`), not
   inline TwiML — this is what would let a conditional future SendBlue swap (Phase 3)
   be a new sibling file instead of a rewrite of the handler.
-- `weather.ts` — Open-Meteo, then the US National Weather Service when it fails
-  (`WEATHER_PROVIDER=nws` uses NWS alone; it covers the US only). `parse*` functions are
-  pure and fixture-tested, `create*Provider` are the impure fetch wrappers. The weather
-  and Claude time limits must add up to less than Twilio's 15-second webhook limit.
+- `weather.ts` — Open-Meteo provider; `parseOpenMeteoResponse` is pure and
+  fixture-tested, `createOpenMeteoProvider` is the impure fetch wrapper.
 - `claude.ts` — prompt construction + the Anthropic API call (`claude-haiku-4-5`).
 - `auth.ts`, `sms.ts` — pure helpers (allowlist, SMS character budget/truncation,
   usage and HELP texts). Parsing comes from `@bivy-app/sms-format`.
@@ -53,6 +51,10 @@ Inside `apps/api/src/`:
 The handler always answers the webhook with an empty TwiML 200 (the reply goes out
 via REST). Non-allowlisted senders get no reply at all; handler failures send
 `FORECAST_UNAVAILABLE` from `sms.ts`.
+
+`weather.ts` tries Open-Meteo, then the US National Weather Service (US only) when it
+fails; `WEATHER_PROVIDER=nws` uses NWS alone. The weather and Claude time limits must
+add up to less than Twilio's 15-second webhook limit.
 
 **`apps/site/`** is not an Nx project: plain HTML/CSS pages (home, privacy, terms)
 published to GitHub Pages at `https://bradgaynor.com/bivy-app/index.html`. They exist
