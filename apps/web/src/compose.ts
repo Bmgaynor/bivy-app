@@ -62,12 +62,15 @@ const KEYS = {
   number: "bivy.number",
   templates: "bivy.templates",
   lastCoords: "bivy.lastCoords",
+  activeTrip: "bivy.activeTrip",
 } as const;
 
 export interface SavedState {
   number: string | null;
   templates: Template[];
   lastCoords: string;
+  /** Id of the picked trip; the trips themselves are in IndexedDB. */
+  activeTripId: string;
 }
 
 // Storage can be missing or throw (private browsing, iOS eviction); the app
@@ -105,6 +108,7 @@ export function loadState(storage: Storage | undefined): SavedState {
     number: read(storage, KEYS.number),
     templates,
     lastCoords: read(storage, KEYS.lastCoords) ?? "",
+    activeTripId: read(storage, KEYS.activeTrip) ?? "",
   };
 }
 
@@ -121,4 +125,8 @@ export function saveTemplates(
 
 export function saveLastCoords(storage: Storage | undefined, coords: string) {
   write(storage, KEYS.lastCoords, coords);
+}
+
+export function saveActiveTripId(storage: Storage | undefined, id: string) {
+  write(storage, KEYS.activeTrip, id);
 }

@@ -79,6 +79,7 @@ label {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   font: inherit;
@@ -91,6 +92,53 @@ textarea {
 
 textarea {
   resize: vertical;
+}
+
+select {
+  min-height: 2.9rem;
+}
+
+/* iOS sizes date fields to their text, and to nothing when they're empty */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  min-height: 2.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend {
+  padding: 0 0 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.pair {
+  display: grid;
+  /* One column on the narrowest phones, where a date wouldn't fit */
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+summary {
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.notes {
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .preview {
@@ -109,6 +157,7 @@ button,
   background: var(--card);
   color: var(--fg);
   cursor: pointer;
+  text-align: center;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -131,6 +180,8 @@ button:disabled,
 button:focus-visible,
 .button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -190,6 +241,10 @@ textarea:focus-visible {
   background: none;
   color: var(--accent);
   font-weight: 500;
+}
+
+.danger {
+  color: var(--warn);
 }
 
 .hint,

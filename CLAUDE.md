@@ -61,12 +61,15 @@ never `./` or `/bivy-app/`): the `bradgaynor.com` root site (`Bmgaynor.github.io
 has an old service worker that rewrites extensionless page loads to its own homepage.
 `HELP_REPLY` in `sms.ts` points at the same URL and email.
 
-**`apps/web`** is the composer from Phase 2 (composer only, no trip records yet),
+**`apps/web`** is the composer from Phase 2,
 served at `https://bradgaynor.com/bivy-app/app/index.html` (Vite `base` is
 `/bivy-app/app/`). One screen: GPS or typed coordinates, question templates, a
 preview with a 160-character count, then `sms:` "Open in Messages" or Copy. Bivy's
 number, saved templates and the last location live only in the phone's
-localStorage. The service worker precaches everything so it opens offline. Pure
+localStorage. Trips are in IndexedDB on the phone (`src/trip-store.ts`; pure logic in
+`src/trips.ts`) and never leave it: the picked trip only fills in its start or end
+coordinates and adds its activity and elevation after the pipe (`ski 5-8k: `). The composer must keep working when trips
+can't be loaded. The service worker precaches everything so it opens offline. Pure
 logic is in `src/compose.ts`. Icons in `public/` are generated from `icon.svg`
 (`npx pwa-assets-generator --config apps/web/pwa-assets.config.ts`). Tests run in
 jsdom with `src/test-setup.ts`, which works around Node 25+'s own `localStorage`
