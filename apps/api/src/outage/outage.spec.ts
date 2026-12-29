@@ -32,6 +32,10 @@ const nwacHtml = readFileSync(
   path.join(__dirname, "../../fixtures/nwac-weather.html"),
   "utf8",
 );
+const nwacAfternoonHtml = readFileSync(
+  path.join(__dirname, "../../fixtures/nwac-weather-afternoon.html"),
+  "utf8",
+);
 const here = ["Stevens Pass", "Merritt"];
 
 const pud = (...rows: Record<string, unknown>[]) => ({
@@ -128,6 +132,28 @@ describe("sources", () => {
       snowLevel: "2000ft",
       issued: "Dec 28 7AM",
     });
+  });
+
+  it("reads tonight and tomorrow from the wide table, never the precipitation or total", () => {
+    const tomorrow = nwacAfternoonHtml.replace(
+      '<td>0.03"</td><td>T–1"</td>',
+      '<td>0.9"</td><td>8–12"</td>',
+    );
+    expect(parseNwacWeather(tomorrow)).toEqual({
+      periods: [
+        { period: "night", snow: "T-1" },
+        { period: "day", snow: "8-12" },
+      ],
+      snowLevel: "2000ft",
+      issued: "Dec 28 2PM",
+    });
+  });
+
+  it("falls back to the phone-sized NWAC table when the wide one changes", () => {
+    const changed = nwacAfternoonHtml.replace("48 hrs", "Two days");
+    expect(parseNwacWeather(changed).periods).toEqual([
+      { period: "night", snow: "T-1" },
+    ]);
   });
 
   it("throws when the NWAC columns aren't the ones it knows", () => {

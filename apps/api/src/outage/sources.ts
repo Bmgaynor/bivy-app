@@ -215,10 +215,16 @@ const cellsOf = (row: string): string[] =>
     stripTags(m[2]),
   );
 
+/** The next two periods: today and tonight, or tonight and tomorrow. */
+const NWAC_PERIODS = 2;
+
 /**
  * NWAC's mountain weather page. The forecast isn't in their public API, so this
- * reads the Stevens Pass rows of the server-rendered tables. Anything that
- * doesn't look exactly as expected throws: a missing line beats a wrong one.
+ * reads the Stevens Pass rows of the server-rendered tables. The newest forecast
+ * comes first, and each one is drawn twice: a wide table (zone and station
+ * cells, every period, then a total) and a phone-sized one (station cell only).
+ * Either works. Anything that doesn't look exactly as expected throws: a missing
+ * line beats a wrong one.
  */
 export function parseNwacWeather(html: string): SnowForecast {
   const tables = [...html.matchAll(/<table\b[\s\S]*?<\/table>/gi)].map((t) =>
@@ -228,19 +234,26 @@ export function parseNwacWeather(html: string): SnowForecast {
   let periods: SnowForecast["periods"] | undefined;
   let snowLevel: string | undefined;
   for (const rows of tables) {
-    // The zone name is also a heading row of its own, with no values.
-    const row = rows.find((c) => c[0] === "Stevens Pass" && c.length > 1);
-    if (!row) continue;
-    const values = row.slice(1);
+    // Wide tables name the zone and then the station, so the name can repeat.
+    // It's also a heading row of its own, with no values.
+    const values = rows
+      .filter((c) => c[0] === "Stevens Pass")
+      .map((c) => c.filter((v) => v && v !== "Stevens Pass"))
+      .find((c) => c.length > 0);
+    if (!values) continue;
     const header = rows.flat().join(" ");
 
-    if (!periods && /snow @ 5000/i.test(header)) {
-      const names = (rows[0] ?? []).filter((c) => /^(day|night)$/i.test(c));
+    if (!periods && /snow\s*@\s*5000/i.test(header)) {
+      const isPeriod = (c: string) => /^(day|night)$/i.test(c);
+      const heading = rows.find((r) => r.some(isPeriod)) ?? [];
+      const names = heading.filter(isPeriod);
+      const hasTotal = heading.some((c) => /^\d+ ?hrs$/i.test(c));
       // Columns alternate: precipitation, snow, precipitation, snow
       const snow = values.filter((_, i) => i % 2 === 1);
       const valid = snow.every((s) => /^(T|[\d.]+)([-+][\d.]*)?"?\+?$/.test(s));
-      if (names.length > 0 && names.length === snow.length && valid) {
-        periods = names.map((name, i) => ({
+      const columns = names.length + (hasTotal ? 1 : 0);
+      if (names.length > 0 && values.length === columns * 2 && valid) {
+        periods = names.slice(0, NWAC_PERIODS).map((name, i) => ({
           period: name.toLowerCase(),
           snow: snow[i].replace(/"/g, ""),
         }));
