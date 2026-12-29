@@ -40,8 +40,10 @@ Inside `apps/api/src/`:
   Twilio implementation. Replies go out via the Twilio **REST API** (`send()`), not
   inline TwiML — this is what would let a conditional future SendBlue swap (Phase 3)
   be a new sibling file instead of a rewrite of the handler.
-- `weather.ts` — Open-Meteo provider; `parseOpenMeteoResponse` is pure and
-  fixture-tested, `createOpenMeteoProvider` is the impure fetch wrapper.
+- `weather.ts` — Open-Meteo, then the US National Weather Service when it fails
+  (`WEATHER_PROVIDER=nws` uses NWS alone; it covers the US only). `parse*` functions are
+  pure and fixture-tested, `create*Provider` are the impure fetch wrappers. The weather
+  and Claude time limits must add up to less than Twilio's 15-second webhook limit.
 - `claude.ts` — prompt construction + the Anthropic API call (`claude-haiku-4-5`).
 - `auth.ts`, `sms.ts` — pure helpers (allowlist, SMS character budget/truncation,
   usage and HELP texts). Parsing comes from `@bivy-app/sms-format`.

@@ -53,7 +53,7 @@ Fallback: if no coordinates parse, reply with a short usage hint rather than err
 | `ALLOWED_NUMBERS` | Comma-separated E.164 allowlist |
 | `TWILIO_AUTH_TOKEN` | Webhook signature validation |
 | `TWILIO_ACCOUNT_SID` | Only if replying via REST instead of TwiML |
-| `WEATHER_PROVIDER` | `open-meteo` \| `nws` |
+| `WEATHER_PROVIDER` | `open-meteo` (default, falls back to NWS) \| `nws` |
 
 ### Hard constraints to design around
 - **160 characters.** SMS segments at 160 chars (70 if any emoji/unicode sneaks in).

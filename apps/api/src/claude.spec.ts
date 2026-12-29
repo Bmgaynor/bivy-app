@@ -44,6 +44,20 @@ describe("buildUserMessage", () => {
     );
     expect(msg).toContain("Question: wind loading on N aspects?");
   });
+
+  it("doesn't make up a wind direction or precip chance", () => {
+    const [period] = weather.periods;
+    const msg = buildUserMessage(
+      {
+        ...weather,
+        periods: [{ ...period, windDirDeg: null, precipChancePct: null }],
+      },
+      "wind?",
+    );
+    expect(msg).toContain(
+      "Afternoon: 68F, wind 15mph, precip chance not given, Partly cloudy",
+    );
+  });
 });
 
 describe("askWeatherQuestion", () => {
@@ -73,7 +87,7 @@ describe("askWeatherQuestion", () => {
           },
         ],
       }),
-      { timeout: 8000 },
+      { timeout: 7000, signal: expect.any(AbortSignal) },
     );
   });
 
