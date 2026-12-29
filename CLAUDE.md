@@ -91,7 +91,7 @@ nx lint api             # biome check apps/api
 nx build api            # esbuild: one self-contained ESM bundle, dist/apps/api/main.js
 nx run api:check-prompts  # prompt-quality tool against live Anthropic API (see prompt-check skill)
 npx nx affected -t lint,test,build   # only re-verify what changed (see nx-affected-check skill)
-npx tsc -p apps/api/tsconfig.app.json --noEmit   # type-check (esbuild doesn't)
+npx nx run-many -t typecheck   # type-check every project (esbuild and Vite don't)
 ```
 
 Single test file / test name (vitest runs from `apps/api`, so paths are relative to it):
@@ -112,7 +112,8 @@ on to produce an installable `package.json`. Keep the bundle self-contained.
 
 ## Deployment
 
-1. `.github/workflows/ci.yml`: every PR/push runs `nx affected -t lint,test,build`;
+1. `.github/workflows/ci.yml`: every PR/push runs `nx affected -t lint,test,build`
+   and `nx run-many -t typecheck`;
    pushes to `main` then build `apps/api/Dockerfile` and push
    `ghcr.io/bmgaynor/bivy:latest` (+ `:sha-<sha>`). The package is public.
 2. The **`bmgaynor/homelab`** repo (Pulumi, Docker) runs the container as `bivy`.
@@ -149,7 +150,8 @@ always means they differ.
 - `prompt-check` — validates the Claude system prompt's output against fixtures:
   ASCII-only, no markdown, ≤300 chars, grounded in the supplied weather data. Use
   while iterating on the system prompt.
-- `nx-affected-check` — run before committing: `nx affected -t lint,test,build`.
+- `nx-affected-check` — run before committing: `nx affected -t lint,test,build`,
+  then `nx run-many -t typecheck`.
 - `nx-generate-project` — generator commands for new apps and `libs/*` (Phase 4).
 
 ## Status

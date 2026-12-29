@@ -17,6 +17,7 @@ The workspace currently has two projects (`bivy`, `api`); this still matters bec
 2. Run:
    ```
    npx nx affected -t lint,test,build
+   npx nx run-many -t typecheck
    ```
    This resolves which projects changed since the base ref (default: diff against the
    `main` branch tip, or `HEAD~1` if you're already on `main`), plus anything that

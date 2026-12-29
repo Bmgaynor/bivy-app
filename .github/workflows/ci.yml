@@ -30,6 +30,10 @@ jobs:
 
       - run: npx nx affected -t lint,test,build --parallel=3
 
+      # esbuild and Vite drop types without checking them. It takes seconds, so
+      # every project is checked, affected or not.
+      - run: npx nx run-many -t typecheck --parallel=3
+
   # Publishes ghcr.io/bmgaynor/bivy. Nothing deploys from here: Renovate in the
   # homelab repo sees the new `latest` digest and opens a PR there, and merging
   # it rolls the container out (see the homelab repo's CLAUDE.md).
